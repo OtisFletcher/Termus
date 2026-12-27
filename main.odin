@@ -21,22 +21,41 @@ disable_raw_mode :: proc() {
 enable_raw_mode :: proc() {
     psx.tcgetattr(psx.STDIN_FILENO, &orig_termios)
     raw: psx.termios = orig_termios
-    raw.c_lflag -= {.ECHO, .ICANON, .ISIG}
+    raw.c_iflag -= {.BRKINT, .ICRNL, .INPCK, .ISTRIP, .IXON}
+    raw.c_oflag -= {.OPOST}
+    raw.c_lflag -= {.ECHO, .ICANON, .IEXTEN, .ISIG}
+    raw.c_cc[.VMIN] = 0
+    raw.c_cc[.VTIME] = 1
     res := psx.tcsetattr(psx.STDIN_FILENO, .TCSAFLUSH, &raw) 
     if res != .OK do panic("Failed To Set Raw Mode Attributes!")
+}
+
+ctrl_key :: proc(k: u8) -> u8 {
+    return k & 0x1f    
 }
 
 main :: proc() {
     enable_raw_mode()
     defer disable_raw_mode()
     b: [1]u8
-    for  {
-        n, _ := os.read(os.stdin, b[:])
-        if n != 1 || b[0] == 'q' do break
-        if bool(libc.iscntrl(i32(b[0]))) {
-            printf("%d\n", b[0]) 
-        } else {
-            printf("%d ('%c')\n", b[0], b[0])
+
+    test_loop: for {
+        b[0] = 0
+
+        n, read_err := os.read(os.stdin, b[:]) 
+
+        if read_err != nil && read_err != .EOF {
+            break
+        }
+
+        if n == 1 {
+            pressed := b[0]
+            switch pressed {
+            case ctrl_key('q'):
+                break test_loop
+            case:
+                if b != 0 do printf("%d ('%c')\r\n", pressed, pressed)
+            }
         }
     }
 }
