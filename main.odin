@@ -44,28 +44,28 @@ ctrl_key :: proc(k: u8) -> u8 {
     return k & 0x1f    
 }
 
+file_buf_to_viewport :: proc(file_buf: []byte) -> (ok: bool) {
+    unreachable()
+}
+
+read_input :: proc() -> bool {
+    b: [1]byte
+    // read error unused because if err != nil is not working for some reason (prolly me)
+    btyes_read, _ := os.read(os.stdin, b[:])
+    pressed := b[0]
+    // temporarily partial
+    switch pressed {
+        case ctrl_key('q'):
+        return true
+    }
+    return false
+}
+
 main :: proc() {
     enable_raw_mode()
     defer disable_raw_mode()
-    b: [1]u8
-
-    test_loop: for {
-        b[0] = 0
-
-        n, read_err := os.read(os.stdin, b[:]) 
-
-        if read_err != nil && read_err != .EOF {
-            break
-        }
-
-        if n == 1 {
-            pressed := b[0]
-            switch pressed {
-            case ctrl_key('q'):
-                break test_loop
-            case:
-                if b != 0 do printf("%d ('%c')\r\n", pressed, pressed)
-            }
-        }
+    for {
+        exit := read_input()
+        if exit do break
     }
 }
