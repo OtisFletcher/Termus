@@ -11,8 +11,18 @@ print :: fmt.print
 printf :: fmt.printf
 printfln :: fmt.printfln
 println :: fmt.println
-
 orig_termios: psx.termios
+
+ctx :: struct {
+    filename: string,
+    file_buf: []byte,
+    viewport: [][]byte,
+    winw: int,
+    winh: int,
+    cx: int,
+    cy: int,
+    frame_is_old: bool
+}
 
 disable_raw_mode :: proc() {
     psx.tcsetattr(psx.STDIN_FILENO, .TCSAFLUSH, &orig_termios)
