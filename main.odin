@@ -2,27 +2,32 @@ package main
 
 import "core:fmt"
 import "core:os"
+import "core:strings"
 import psx "core:sys/posix"
-import "core:c/libc"
-import "core:sys/unix"
 import "core:terminal/ansi"
+
+args := os.args
+load_file :: os.read_entire_file_from_path
 
 print :: fmt.print
 printf :: fmt.printf
 printfln :: fmt.printfln
 println :: fmt.println
-orig_termios: psx.termios
 
 ctx :: struct {
-    filename: string,
+    filepath: string,
     file_buf: []byte,
-    viewport: [][]byte,
+    viewport: []string,
     winw: int,
     winh: int,
     cx: int,
     cy: int,
     frame_is_old: bool
 }
+
+editor_ctx: ctx
+
+orig_termios: psx.termios
 
 disable_raw_mode :: proc() {
     psx.tcsetattr(psx.STDIN_FILENO, .TCSAFLUSH, &orig_termios)
@@ -44,10 +49,6 @@ ctrl_key :: proc(k: u8) -> u8 {
     return k & 0x1f    
 }
 
-file_buf_to_viewport :: proc(file_buf: []byte) -> (ok: bool) {
-    unreachable()
-}
-
 read_input :: proc() -> bool {
     b: [1]byte
     // read error unused because if err != nil is not working for some reason (prolly me)
@@ -61,11 +62,25 @@ read_input :: proc() -> bool {
     return false
 }
 
+init_ctx :: proc() {
+    load_file_err: os.Error
+    editor_ctx.filepath = len(args) > 1 ? args[1] : #file
+    editor_ctx.file_buf, load_file_err = load_file(editor_ctx.filepath, context.allocator)
+    editor_ctx.viewport = strings.split_lines_after(cast(string)editor_ctx.file_buf)
+    if load_file_err != nil do fmt.panicf("Failed To Load File: %v", load_file_err)
+}
+
 main :: proc() {
+    init_ctx()
+    for visible_row in editor_ctx.viewport[len(editor_ctx.viewport) - 10:][:] { // substitute for winh
+        println(visible_row[:min(len(visible_row), 5)]) // substitute for winw
+    }
+/*
     enable_raw_mode()
     defer disable_raw_mode()
     for {
         exit := read_input()
         if exit do break
     }
+*/
 }
